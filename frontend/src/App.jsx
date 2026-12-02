@@ -4,10 +4,18 @@ import { useEffect, useState } from "react";
 import "./App.css";
 
 function App() {
+  // Theme settings
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("atmosync-theme") || "dark";
   });
 
+  // Weather API states
+  const [weatherRecords, setWeatherRecords] = useState([]);
+  const [selectedCity, setSelectedCity] = useState("Bhopal");
+  const [apiStatus, setApiStatus] = useState("Connecting...");
+  const [apiError, setApiError] = useState("");
+
+  // Apply selected theme
   useEffect(() => {
     const root = document.documentElement;
 
@@ -23,6 +31,39 @@ function App() {
 
     localStorage.setItem("atmosync-theme", theme);
   }, [theme]);
+
+  // Fetch weather data from FastAPI
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        setApiStatus("Connecting...");
+
+        const response = await fetch(
+          "http://127.0.0.1:8000/weather/current"
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch weather data");
+        }
+
+        const data = await response.json();
+
+        setWeatherRecords(data.weather || []);
+        setApiStatus("Connected");
+        setApiError("");
+      } catch (error) {
+        setApiStatus("Disconnected");
+        setApiError(error.message);
+      }
+    };
+
+    fetchWeather();
+  }, []);
+
+  // Get selected city's weather
+  const selectedWeather = weatherRecords.find(
+    (record) => record.city === selectedCity
+  );
 
   return (
     <div className="app-container">
@@ -59,7 +100,7 @@ function App() {
         <div className="sidebar-bottom">
           <div className="sidebar-status">
             <span className="status-dot"></span>
-            Backend connected soon
+            Backend {apiStatus}
           </div>
           <p>AtmoSync v1.0.0</p>
         </div>
@@ -79,7 +120,7 @@ function App() {
           <div className="topbar-actions">
             <div className="system-status">
               <span className="status-dot"></span>
-              API integration pending
+              API {apiStatus}
             </div>
 
             <select
@@ -107,6 +148,7 @@ function App() {
               Explore dashboard →
             </a>
           </div>
+
           <div className="welcome-art">
             <div className="orbit orbit-one"></div>
             <div className="orbit orbit-two"></div>
@@ -120,17 +162,42 @@ function App() {
             <h2>Weather Overview</h2>
             <p>Weather indicators from monitored locations.</p>
           </div>
-          <span className="data-tag">LIVE API · PENDING</span>
+
+          <select
+            className="theme-select"
+            value={selectedCity}
+            onChange={(e) => setSelectedCity(e.target.value)}
+            aria-label="Select city"
+            disabled={weatherRecords.length === 0}
+          >
+            {weatherRecords.map((record) => (
+              <option key={record.city} value={record.city}>
+                {record.city}
+              </option>
+            ))}
+          </select>
         </section>
 
+        {apiError && (
+          <p className="metric-note">
+            Weather data unavailable: {apiError}
+          </p>
+        )}
+
         <section className="weather-grid">
+
           <div className="weather-card">
             <div className="metric-top">
               <span>Temperature</span>
               <span className="metric-icon">☀</span>
             </div>
-            <h2>-- <small>°C</small></h2>
-            <span className="metric-note">Awaiting live data</span>
+            <h2>
+              {selectedWeather?.temperature_c ?? "--"}
+              <small> °C</small>
+            </h2>
+            <span className="metric-note">
+              Temperature in {selectedCity}
+            </span>
           </div>
 
           <div className="weather-card">
@@ -138,8 +205,13 @@ function App() {
               <span>Humidity</span>
               <span className="metric-icon">◉</span>
             </div>
-            <h2>-- <small>%</small></h2>
-            <span className="metric-note">Awaiting live data</span>
+            <h2>
+              {selectedWeather?.humidity_percent ?? "--"}
+              <small> %</small>
+            </h2>
+            <span className="metric-note">
+              Relative humidity
+            </span>
           </div>
 
           <div className="weather-card">
@@ -147,8 +219,13 @@ function App() {
               <span>Wind Speed</span>
               <span className="metric-icon">≋</span>
             </div>
-            <h2>-- <small>km/h</small></h2>
-            <span className="metric-note">Awaiting live data</span>
+            <h2>
+              {selectedWeather?.wind_speed_kmh ?? "--"}
+              <small> km/h</small>
+            </h2>
+            <span className="metric-note">
+              Wind speed
+            </span>
           </div>
 
           <div className="weather-card">
@@ -156,9 +233,15 @@ function App() {
               <span>Precipitation</span>
               <span className="metric-icon">☂</span>
             </div>
-            <h2>-- <small>mm</small></h2>
-            <span className="metric-note">Awaiting live data</span>
+            <h2>
+              {selectedWeather?.precipitation_mm ?? "--"}
+              <small> mm</small>
+            </h2>
+            <span className="metric-note">
+              Precipitation level
+            </span>
           </div>
+
         </section>
 
         <section className="analytics-grid" id="analytics">
@@ -190,7 +273,7 @@ function App() {
 
             <div className="city-stat">
               <span>Monitored cities</span>
-              <strong>20</strong>
+              <strong>{weatherRecords.length}</strong>
             </div>
 
             <div className="city-stat">
@@ -203,6 +286,7 @@ function App() {
               <strong>Hourly</strong>
             </div>
           </div>
+
         </section>
 
         <footer>
