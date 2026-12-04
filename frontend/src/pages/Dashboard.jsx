@@ -70,11 +70,12 @@ function Dashboard() {
     const [selectedCity, setSelectedCity] = useState("Bhopal");
 
     const fetchWeather = async () => {
-        try {
+    try {
+        setLoading(true);
         setApiError("");
 
         const response = await fetch(
-            "http://127.0.0.1:8000/weather/current"
+        "http://127.0.0.1:8000/weather/current"
         );
 
         if (!response.ok) {
