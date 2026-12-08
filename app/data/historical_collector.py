@@ -139,6 +139,13 @@ def validate_historical_data(df):
         "relative_humidity_2m_min"
     ]:
         valid = valid[valid[column].between(0, 100)]
+	    # Validate logical temperature and humidity relationships
+    valid = valid[
+        (valid["temperature_2m_min"] <= valid["temperature_2m_mean"])
+        & (valid["temperature_2m_mean"] <= valid["temperature_2m_max"])
+        & (valid["relative_humidity_2m_min"] <= valid["relative_humidity_2m_mean"])
+        & (valid["relative_humidity_2m_mean"] <= valid["relative_humidity_2m_max"])
+    ]
 
     valid = valid[
         (valid["precipitation_sum"] >= 0)
